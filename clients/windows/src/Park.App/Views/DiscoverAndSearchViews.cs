@@ -1253,33 +1253,28 @@ public static class DiscoverAndSearchViews
         var stack = new StackPanel { Spacing = 16, Padding = new Thickness(24, 18, 24, 36) };
         stack.Children.Add(ParkKit.SerifHeader(L.Tr("排行榜"), 26));
 
-        var rankingSources = AppHost.Instance.Sources.AllSources
-            .Where(s => s.Enabled && s.Manifest.Capabilities.Rankings && (domain == null || s.Manifest.Category == domain))
-            .ToList();
+        var boards = AppHost.Instance.Sources.RankingBoards(domain).ToList();
+        if (boards.Count == 0)
+            stack.Children.Add(ParkKit.EmptyState("\uE8CB", L.Tr("排行榜"), L.Tr("暂无可用排行榜")));
 
-        if (rankingSources.Count == 0)
+        foreach (var section in new[] { "market", "site" })
         {
-            stack.Children.Add(ParkKit.EmptyState("\uE8CB", L.Tr("排行榜"), L.Tr("没有结果")));
-            return new ScrollViewer { Content = stack };
-        }
-
-        var rows = rankingSources.Select(s =>
-        {
-            var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.Children.Add(new TextBlock
+            var groups = boards.Where(b => b.Section == section).GroupBy(b => b.Category)
+                .OrderBy(g => Array.IndexOf(AppSettings.Instance.DomainOrder.ToArray(), g.Key)).ToList();
+            if (groups.Count == 0) continue;
+            stack.Children.Add(ParkKit.SerifHeader(L.Tr(section == "market" ? "市场排行榜" : "站点排行榜"), 20));
+            foreach (var group in groups)
             {
-                Text = $"{s.Manifest.Name} · {L.DomainDisplayName(s.Manifest.Category)}",
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-            var openBtn = ParkKit.TonalButton(L.Tr("详情"), onClick: () => callbacks.SearchTagInSource?.Invoke(s.Key, string.Empty, null));
-            Grid.SetColumn(openBtn, 1);
-            g.Children.Add(openBtn);
-            return (UIElement)g;
-        });
-
-        stack.Children.Add(ParkKit.RowGroupCard(L.Tr("排行榜"), rows));
+                var rows = group.Select(board =>
+                {
+                    var label = board.Source.Name + " · " + L.TranslatePlugin(board.Source.I18n, board.Label);
+                    if (board.Metric.Length > 0) label += " · " + L.TranslatePlugin(board.Source.I18n, board.Metric);
+                    return (UIElement)ParkKit.TonalButton(label,
+                        onClick: () => window.NavigatePrimary(() => new RankingsView(window, board)));
+                });
+                stack.Children.Add(ParkKit.RowGroupCard(L.DomainDisplayName(group.Key), rows));
+            }
+        }
         return new ScrollViewer { Content = stack };
     }
 

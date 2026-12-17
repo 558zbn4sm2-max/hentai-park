@@ -143,7 +143,18 @@ public static class WorkDetailAndReadersViews
                         _ => L.Tr("阅读"),
                     };
 
-                    if (detail.EffectiveChapters.Count > 0)
+                    FrameworkElement? voiceDirectory = null;
+                    if (detail.Item.MediaKind == "voice" && detail.Item.RawJson["voiceRoot"] is System.Text.Json.Nodes.JsonObject root &&
+                        root["type"]?.ToString() == "directory" && root["id"]?.ToString() is { Length: > 0 } rootId && srcRec != null)
+                    {
+                        voiceDirectory = VoiceDirectoryView.Create(detail, rootId, srcRec.ScriptSha256, ReviewSection, (album, track) =>
+                        {
+                            chProgress.TryGetValue(track.Id, out var progress);
+                            OpenConsumptionView(album, track.Id, track.Title, 0, progress?.Position ?? 0, hostWindow);
+                        });
+                        actionRow.Children.Add(ParkKit.PrimaryButton(L.Tr("目录"), "\uE8FD", () => voiceDirectory.StartBringIntoView()));
+                    }
+                    else if (detail.EffectiveChapters.Count > 0)
                     {
                         var target = PlaybackResolver.Resolve(detail, recentHist, chProgress);
                         var label = recentHist?.ChapterId == target.ChapterId && detail.Item.MediaKind is "comic" or "novel"
@@ -380,7 +391,8 @@ public static class WorkDetailAndReadersViews
                     }
 
                     // Chapters / Episodes List
-                    if (detail.EffectiveChapters.Count > 0 && detail.Blocks.Count == 0)
+                    if (voiceDirectory != null) outer.Children.Add(voiceDirectory);
+                    else if (detail.EffectiveChapters.Count > 0 && detail.Blocks.Count == 0)
                     {
                         var directory = new StackPanel { Spacing = 8 };
                         var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -1096,7 +1108,7 @@ public static class WorkDetailAndReadersViews
             {
                 int start = SpreadStart(currentIndex);
                 int stride = prefs.ReaderCoverSingle && start == 0 ? 1 : 2;
-                target = delta > 0 ? start + stride : SpreadStart(Math.Max(0, start - 1));
+                target = delta > 0 ? start + stride : start == 0 ? -1 : SpreadStart(start - 1);
             }
             if (target >= pages.Count) { _ = OpenChapter(next); return; }
             if (target < 0) { _ = OpenChapter(previous); return; }
@@ -1161,6 +1173,26 @@ public static class WorkDetailAndReadersViews
                 if (element is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase or Microsoft.UI.Xaml.Controls.Primitives.ScrollBar) return false;
             return true;
         }
+        int wheelDelta = 0;
+        canvasHost.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler((_, e) =>
+        {
+            var wheel = e.GetCurrentPoint(canvasHost).Properties;
+            if (pagedViewport is null || pagedViewport.ZoomFactor > 1.01f ||
+                e.KeyModifiers != VirtualKeyModifiers.None || wheel.IsHorizontalMouseWheel ||
+                !IsCanvasGesture(e.OriginalSource))
+            {
+                wheelDelta = 0;
+                return;
+            }
+            e.Handled = true;
+            singleTap.Stop();
+            if (Math.Sign(wheelDelta) != Math.Sign(wheel.MouseWheelDelta)) wheelDelta = 0;
+            wheelDelta += wheel.MouseWheelDelta;
+            if (Math.Abs(wheelDelta) < 120) return;
+            var direction = -Math.Sign(wheelDelta);
+            wheelDelta %= 120;
+            StepPages(direction);
+        }), true);
         canvasHost.AddHandler(UIElement.TappedEvent, new TappedEventHandler((_, e) =>
         {
             if (!IsCanvasGesture(e.OriginalSource)) return;
