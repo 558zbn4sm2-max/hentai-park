@@ -40,6 +40,9 @@ import kotlinx.coroutines.withContext
 import android.os.SystemClock
 import uniffi.park_ffi.*
 
+internal val LibraryWork.isVoiceWork: Boolean
+    get() = media == "voice" || itemKind == "voice" || contentDomain == "asmr"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OfflineLibrary(store: ProgressStore, prefs: ReaderPreferences, restored: () -> Unit) {
@@ -324,9 +327,18 @@ internal fun OfflineLibrary(store: ProgressStore, prefs: ReaderPreferences, rest
                 }
                 return@Column
             }
+            fun openDetails(row: LibraryWork) {
+                if (row.source == "local" || row.downloaded && shelves.catalog?.none { it.optString("key") == row.source } == true) {
+                    source = row.source; workId = row.workId; detail = true
+                } else if (row.source == "tavern-session") session = row.workId
+                else { onlineSource = row.source; onlineId = row.workId; onlineEpisode = null; discover = true }
+            }
             fun open(row: LibraryWork) {
                 if (row.source == "tavern-session") {
                     session = row.workId
+                } else if (tab == 1 && row.downloaded && row.isVoiceWork) {
+                    // A downloaded track only describes the offline subset of a voice directory.
+                    openDetails(row)
                 } else if (!row.downloaded && (tab == 1 || row.media != "video" || row.contentDomain in setOf("shortvideo","aiDrama","asmr"))) {
                     onlineEpisode = row.historyChapter.takeIf { tab == 0 && (row.media in setOf("comic", "novel") || row.contentDomain in setOf("aiDrama","asmr")) }
                     onlineSource = row.source; onlineId = row.workId; discover = true
@@ -511,12 +523,6 @@ internal fun OfflineLibrary(store: ProgressStore, prefs: ReaderPreferences, rest
                     favoriteAction = ""
                     scope.launch { runBulk { row -> store.favoriteWithCategories(row.source, row.favoriteSummary(), ids) } }
                 }
-            }
-            fun openDetails(row: LibraryWork) {
-                if (row.source == "local" || row.downloaded && shelves.catalog?.none { it.optString("key") == row.source } == true) {
-                    source = row.source; workId = row.workId; detail = true
-                } else if (row.source == "tavern-session") session = row.workId
-                else { onlineSource = row.source; onlineId = row.workId; onlineEpisode = null; discover = true }
             }
             val limitedOverview = if (homeDomain.isEmpty() && (prefs.homeMedia != "all" || prefs.homeDimension != "all")) prefs.homeDomains.toSet() else null
             if (history) {
@@ -1008,7 +1014,16 @@ internal fun OfflineLibrary(store: ProgressStore, prefs: ReaderPreferences, rest
             when (selected.media) {
                 "novel" -> key(chapter.id) { NovelReader(store, selected, chapter, prefs, ::back) }
                 "video" -> VideoReader(store, selected, chapter, prefs, { chapterId = it }, ::back)
-                "bundle" -> key(chapter.id) { BundleReader(store, selected, chapter, prefs, ::back) }
+                "bundle" -> key(chapter.id) {
+                    val canOpenSite = selected.source != "local" &&
+                        shelves.catalog?.none { it.optString("key") == selected.source } != true
+                    BundleReader(store, selected, chapter, prefs, ::back, openDetails = if (canOpenSite) ({
+                        onlineSource = selected.source
+                        onlineId = selected.workId
+                        onlineEpisode = null
+                        discover = true
+                    }) else null)
+                }
                 else -> ReaderBackPreview(::back, libraryPage) { ChapterReader(store, selected, chapter, prefs, ::back) { chapterId=it } }
             }
         }
