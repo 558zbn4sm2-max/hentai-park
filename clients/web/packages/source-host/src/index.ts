@@ -1082,7 +1082,10 @@ export class SourceHost {
         const initial = await this.browserCookies(manifest.key);
         const result = await this.browserExecutor.request({ source: manifest.key, manifest, request, cookies: initial });
         if (request.signal?.aborted) throw runnerError(toAbortError(request.signal));
-        if (result.cookies) await this.syncBrowserCookies(manifest, state, result.cookies, initial, request.signal);
+        if (result.cookies && result.status >= 200 && result.status < 300) {
+          await validateNetworkUrl(result.url, manifest.domains);
+          await this.syncBrowserCookies(manifest, state, result.cookies, initial, request.signal);
+        }
         return { status: result.status, headers: result.headers, body: result.body, url: result.url };
       },
     };
@@ -1846,6 +1849,7 @@ export class SourceHost {
           r.manifest.imageNetwork?.mode === 'browser' &&
           imageOrigin?.origin === target.origin &&
           hostAllowed(imageOrigin.hostname, r.manifest.domains);
+        const initial = imageSession ? await this.browserCookies(source) : [];
         const result = await this.browserExecutor.request({
           source,
           manifest: r.manifest,
@@ -1857,18 +1861,19 @@ export class SourceHost {
             signal: options.signal,
             mode: 'browser',
           },
-          cookies: imageSession ? await this.browserCookies(source) : [],
+          cookies: initial,
           resource: true,
           image: options.image === true,
           session: resource?.session === true,
         });
-        if (imageSession && result.cookies) {
-          await this.syncBrowserCookies(r.manifest, await this.privateState(source), result.cookies);
-        }
+        if (options.signal?.aborted) throw runnerError(toAbortError(options.signal));
         await validateNetworkUrl(result.url, resource?.session || options.image ? undefined : domains);
         const bytes = Buffer.from(result.body, 'base64');
         if (options.image && result.status >= 200 && result.status < 300 && options.method !== 'HEAD') {
           const decoded = decodeImage(bytes, r.manifest.imageDecrypt);
+          if (imageSession && result.cookies && new URL(result.url).origin === imageOrigin?.origin) {
+            await this.syncBrowserCookies(r.manifest, await this.privateState(source), result.cookies, initial, options.signal);
+          }
           this.browserImageRoutes.add(routeKey);
           const outHeaders = new Headers(result.headers);
           outHeaders.set('content-type', decoded.mime);
