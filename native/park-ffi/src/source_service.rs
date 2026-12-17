@@ -513,6 +513,16 @@ pub struct VideoLines {
 #[derive(Object)]
 pub struct WebPlayback(park_net::WebNavigation);
 
+/// Windows 由同一插件实例提供网页入口，导航策略与移动端共享。
+#[cfg(target_os = "windows")]
+#[uniffi::export]
+pub fn host_web_playback(entry: String) -> Result<Arc<WebPlayback>> {
+    let value = serde_json::from_str(&entry).map_err(|_| SourceFailure::Unsupported)?;
+    let navigation =
+        park_net::WebNavigation::from_plugin(&value).map_err(|_| SourceFailure::Unsupported)?;
+    Ok(Arc::new(WebPlayback(navigation)))
+}
+
 #[uniffi::export]
 impl WebPlayback {
     pub fn url(&self) -> String {

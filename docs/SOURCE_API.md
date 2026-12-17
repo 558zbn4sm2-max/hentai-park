@@ -264,12 +264,10 @@ async filterOptions({scope, feed, filter, keyword, values}) {
 
   自动回退不用于 `followRedirects: false`、`connectAddress` 或未分类的网络错误。浏览器对无请求体的 GET / HEAD，以及显式声明 `readOnly: true` 的文本 POST 查询最多尝试三次，验证通过后至多额外重发一次；仅恢复连接故障或 HTTP 408、500、502、503、504；429 和超时不重复请求。一次逻辑请求最多主动导航验证一次，外层重试不重置次数。浏览器启动、请求、文档读取和释放均有等待上限。带自定义 API 请求头的读取通过真实 `fetch()` 执行，不用普通导航结果替代；复用 HTML 文档时保留其错误状态，`responseType: 'base64'` 返回原始字节的 base64。
 
+  同源公开 HTML 页面可标注 `document: true`。Windows 在 `auto` 或 `browser` 模式下可用隔离的无脚本文档读取 HTTPS 443 文本 GET。请求不能带自定义头、请求体或指定连接地址，且需允许重定向。其他宿主沿用原策略。该选项不授予额外域名或验证后重读权限。
+
 - `network.vpnHint: true`：在中国大陆可能需要 VPN 或代理的站点声明它，等待超过 8 秒和失败时提示“可能需要 VPN 或代理”。不要把所有错误都归因于 VPN。
-- `network.confirmation: { selector, readySelector, requiredCookies, auto: { clickSelector, checkSelector?, birthDate? }, message }`: 站点年龄门声明。`selector` 匹配年龄弹窗，`auto.clickSelector` 匹配弹窗内唯一的确认按钮，`readySelector` 匹配可访问内容，`requiredCookies` 列出确认后必须存在的 Cookie 名。只有用户已在应用入口确认成年，隐藏浏览器才会模拟点击；随后检查弹窗消失、内容出现、Cookie 写入及导航稳定。规则不完整、不匹配或未自动完成时可重试；错误提供站内验证地址时可选择“去确认”，在页面中手动处理后点击完成。确认页仍受源域名及 Cookie 分区限制，操作提示不会自动重放原操作。仅声明年龄确认，不可用于登录、付费或回复等操作。
-
-`auto.birthDate` 可声明 `{dateSelector}` 或 `{yearSelector, monthSelector, daySelector}`。仅当本机已确认成年、日期字段和按钮唯一且位于同一个同源年龄表单、没有其他可提交输入时，框架填写固定日期 1999-12-31 并提交；不匹配时不操作，不读取真实生日。
-
-可选 `auto.checkSelector` 只勾选年龄门内唯一的复选框。需要问答的年龄门可声明 `auto.questionnaire: {rowSelector, submitSelector, answers: [{question, answer}]}`；仅当应用已确认成年、题目和完整答案逐项精确匹配、整组题目属于同一表单且提交按钮唯一时自动提交，未知或歧义题目不猜测、不提交。不填写登录或其他表单。
+- `network.confirmation` · `selector`, `readySelector`, `requiredCookies`, `message` — Android 和 Windows 根据声明的确认层、正文和必要 Cookie 判断就绪。用户确认成年后，框架可在隔离页面内执行声明的同源确认动作，仍需交互时提供原站页面。文档和地址稳定至少 500 毫秒后，仅允许原始只读请求恢复一次。跨源跳转、会话失效或取消均不授权重读。
 - 网络异常附带安全的 `diagnostics` 字段 `host`、`transport`、`reason`，区分 TLS 证书、握手、DNS、连接和超时。框架在调用失败时自动记录站点、方法名、错误代码、HTTP 状态和这些字段；错误消息只有在属于插件 `i18n` 或应用文案键时才以模板形式记录，占位符的值不进日志。`reason: 'TLS_HANDSHAKE_TERMINATED'` 仅表示原生 `HandshakeException.message` 恰好是 `Connection terminated during handshake`（握手完成前连接中断，不是证书校验失败）；原生无请求体的 GET / HEAD，以及源显式声明 `readOnly: true` 的文本 POST 查询，在临时连接故障、连接/响应超时、握手中断或 HTTP 502/503/504 时最多重试两次，等待 300/600 毫秒；证书错误、认证失败、取消和普通写操作不重试。`readOnly` 只能用于已确认无副作用的查询，不能用于登录、评分、回复、上传或下载计数接口；它不改变浏览器回退及重定向限制。
 
 ### 图片
