@@ -133,6 +133,27 @@ public sealed class WebViewJsEngine : IAsyncDisposable
         }
     }
 
+    internal async Task<JsonObject> ReverseImagePageAsync(SourceManifest source, JsonObject spec,
+        byte[] image, nint parent, CancellationToken ct)
+    {
+        if (NeedsDispatch)
+            return await _ui!.StartNew(() => ReverseImagePageAsync(source, spec, image, parent, ct), ct).Unwrap();
+        if (_disposed || _suspended) throw new SourceError("CANCELLED", "应用正在关闭");
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _browserImages.Add(lifetime, released);
+        try
+        {
+            var env = await EnsureEnvironmentAsync().WaitAsync(lifetime.Token);
+            return await ReverseBrowser.ReadAsync(env, _parent == 0 ? parent : _parent, source, spec, image, lifetime.Token);
+        }
+        finally
+        {
+            _browserImages.Remove(lifetime);
+            released.TrySetResult();
+        }
+    }
+
     public async Task<string> GetRuntimeHashAsync(CancellationToken ct = default)
     {
         if (_runtimeSha256 is not null) return _runtimeSha256;

@@ -114,6 +114,8 @@ Park.register({
 
 처음에는 최대 20건을 표시합니다. 나머지는 `reverseSearchMore(continuation)`으로 불러오며 이어받기 데이터는 해당 검색 동안 메모리에만 둡니다. 브라우저로 업로드하면 `reverseSearchResult(page)`가 같은 세션의 결과를 읽습니다. 선언한 도메인의 HTTPS 및 443 포트만 허용됩니다. 업로드 이미지, 응답, 인증 정보는 저장하거나 로그에 남기지 마세요.
 
+Android와 Windows는 두 번째 인수로 `{batchSize: 20}`을 전달할 수 있습니다. 원래 순서대로 누적된 `{matches, continuation}`을 반환하고, 마지막 묶음이거나 두 번째 인수가 없으면 전체 배열을 반환합니다. 서비스가 제공한 리디렉션 링크는 `indirect: true`로 표시합니다. 최종 주소는 확인되지 않았습니다.
+
 ```js
 return { browser: {
   url: 'https://example.org/',

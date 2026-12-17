@@ -114,6 +114,8 @@ Las capacidades (`capabilities`) las exporta el entorno a partir de los métodos
 
 Al principio se muestran hasta 20 resultados. `reverseSearchMore(continuation)` carga los demás cuando se solicitan. Conserva la continuación solo en la memoria de esa consulta. Para cargas en el navegador, `reverseSearchResult(page)` analiza el resultado en la misma sesión. Solo se permiten los dominios declarados, HTTPS y el puerto 443. No guardes imágenes, respuestas ni credenciales, tampoco en los registros.
 
+Android y Windows pueden pasar `{batchSize: 20}` como segundo argumento. Devuelve los resultados acumulados en `{matches, continuation}` en el orden original. En el último lote o si falta el segundo argumento, devuelve el arreglo completo. Marca los enlaces de redirección del servicio con `indirect: true`. Su destino no está verificado.
+
 ```js
 return { browser: {
   url: 'https://example.org/',

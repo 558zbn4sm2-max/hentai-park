@@ -114,6 +114,8 @@ Implement `reverseSearch(image)` to receive a re-encoded PNG only after the user
 
 The first view shows up to 20 candidates. `reverseSearchMore(continuation)` resolves the remaining matches on demand. Keep continuation data in memory for this query. For browser uploads, `reverseSearchResult(page)` parses the result in the same site session. Only declared HTTPS domains on port 443 are allowed. Never persist uploaded images, responses or credentials, or write them to logs.
 
+Android and Windows may pass `{batchSize: 20}` as the second argument. Return cumulative `{matches, continuation}` in the original order, then the complete array for the last batch or when the second argument is absent. Mark service-provided redirect links with `indirect: true`. Their destinations are unverified.
+
 ```js
 return { browser: {
   url: 'https://example.org/',

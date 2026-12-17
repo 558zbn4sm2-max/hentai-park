@@ -914,6 +914,9 @@ public sealed partial class SourceManager
         }, ct).ConfigureAwait(false);
     }
 
+    private sealed record ReverseOrigin(string Key, string Script, CancellationToken Session);
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Park.Native.Bindings.ReverseCandidates, ReverseOrigin> _reverseOrigins = new();
+
     public async Task<Park.Native.Bindings.ReverseCandidates> ReverseImageAsync(string key, byte[] png, CancellationToken ct)
     {
         var rec = RequireSource(key);
@@ -921,24 +924,42 @@ public sealed partial class SourceManager
             throw new SourceError("UNSUPPORTED", "本站不支持反搜");
         if (png.Length > 1_800_000 || !png.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
             throw new SourceError("CONFIG", "图片无法处理");
-        var result = await InvokeRawAsync(rec, "reverseSearch", [new { mimeType = "image/png", base64 = Convert.ToBase64String(png) }], ct);
+        var script = rec.ScriptSha256;
+        var origin = new ReverseOrigin(key, script, _cookies.Session(key));
+        using var session = CancellationTokenSource.CreateLinkedTokenSource(ct, origin.Session);
+        var result = await InvokeRawAsync(rec, "reverseSearch", [new { mimeType = "image/png", base64 = Convert.ToBase64String(png) }],
+            session.Token, expectedScript: script);
         ct.ThrowIfCancellationRequested();
         if (result is JsonObject obj && obj.ContainsKey("browser"))
-            throw new SourceError("BROWSER_REQUIRED", "此反搜服务需要在应用内打开浏览器");
-        return Park.Native.Bindings.ReverseCandidates.Parse(result?.ToJsonString() ?? "null");
+        {
+            if (obj["browser"] is not JsonObject spec || !rec.Enabled || rec.ScriptSha256 != script)
+                throw new SourceError("CONFIG", "反搜服务返回无效数据");
+            var page = await _js.ReverseImagePageAsync(rec.Manifest, spec, png, HostWindowHandle, session.Token);
+            result = await InvokeRawAsync(rec, "reverseSearchResult", [page], session.Token, expectedScript: script);
+            session.Token.ThrowIfCancellationRequested();
+        }
+        session.Token.ThrowIfCancellationRequested();
+        var candidates = Park.Native.Bindings.ReverseCandidates.Parse(result?.ToJsonString() ?? "null");
+        _reverseOrigins.Add(candidates, origin);
+        return candidates;
     }
 
-    public async Task<JsonArray> AllReverseMatchesAsync(string key, Park.Native.Bindings.ReverseCandidates candidates, CancellationToken ct)
+    public async Task<Park.Native.Bindings.ReverseCandidates> NextReverseBatchAsync(string key,
+        Park.Native.Bindings.ReverseCandidates candidates, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (candidates.ContinuationJson() is not string continuation)
-            return JsonNode.Parse(candidates.CachedRows())!.AsArray();
+        if (!_reverseOrigins.TryGetValue(candidates, out var origin) || origin.Key != key ||
+            origin.Session != _cookies.Session(key) || candidates.ContinuationJson() is not string continuation)
+            throw new SourceError("CANCELLED", "已取消");
         var rec = RequireSource(key);
-        if (!rec.Enabled) throw new SourceError("UNSUPPORTED", "本站不支持反搜");
-        var result = await InvokeRawAsync(rec, "reverseSearchMore", [JsonNode.Parse(continuation)], ct);
-        ct.ThrowIfCancellationRequested();
-        using var all = Park.Native.Bindings.ReverseCandidates.Parse(result?.ToJsonString() ?? "null");
-        return JsonNode.Parse(all.CachedRows())!.AsArray();
+        if (!rec.Enabled || rec.ScriptSha256 != origin.Script) throw new SourceError("CANCELLED", "已取消");
+        using var session = CancellationTokenSource.CreateLinkedTokenSource(ct, origin.Session);
+        var result = await InvokeRawAsync(rec, "reverseSearchMore", [JsonNode.Parse(continuation), new { batchSize = 20 }],
+            session.Token, expectedScript: origin.Script);
+        session.Token.ThrowIfCancellationRequested();
+        var next = candidates.NextBatch(result?.ToJsonString() ?? "null");
+        _reverseOrigins.Add(next, origin);
+        return next;
     }
 
     public Task HandleRuntimePersistAsync(string sourceKey, JsonObject storeData, bool flush)

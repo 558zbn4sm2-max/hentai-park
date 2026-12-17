@@ -114,6 +114,8 @@ Park.register({
 
 最初に表示する候補は最大 20 件です。残りは `reverseSearchMore(continuation)` で取得し、継続データは検索中だけメモリに保持します。ブラウザー経由のアップロードでは、同一セッションの結果を `reverseSearchResult(page)` で解析します。宣言済みドメインの HTTPS（443 番ポート）のみ使用できます。画像、応答、認証情報を保存したりログに残したりしないでください。
 
+Android と Windows は第 2 引数に `{batchSize: 20}` を渡すことがあります。元の順序で累積した `{matches, continuation}` を返し、最後のバッチまたは第 2 引数の省略時には全件の配列を返します。サービスの転送リンクには `indirect: true` を付けます。転送先は未確認です。
+
 ```js
 return { browser: {
   url: 'https://example.org/',

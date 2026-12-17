@@ -726,7 +726,7 @@
     {
       "key": "google_lens",
       "name": "谷歌智能镜头",
-      "version": "0.0.10",
+      "version": "0.0.12",
       "type": "comic",
       "category": "other",
       "reverseSearchCategory": "general",

@@ -114,6 +114,8 @@ Park.register({
 
 初次最多顯示 20 筆。`reverseSearchMore(continuation)` 依需要解析其餘候選，續載資料僅留在本次查詢的記憶體。瀏覽器上傳由 `reverseSearchResult(page)` 解析同一站點工作階段的結果；只允許已宣告網域、HTTPS 和 443 埠。插件不得保存上傳圖片、回應或憑證，也不得寫入日誌。
 
+Android 和 Windows 可在第二個參數傳入 `{batchSize: 20}`。每批回傳累計的 `{matches, continuation}`，保留既有順序，最後一批回傳完整陣列。沒有第二個參數時仍回傳完整陣列。服務提供的間接連結以 `indirect: true` 標示，不代表已確認出處。
+
 ```js
 return { browser: {
   url: 'https://example.org/',

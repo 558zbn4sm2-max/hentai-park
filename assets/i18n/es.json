@@ -2170,6 +2170,7 @@
   "章节不可用": "Capítulo no disponible",
   "相册列数": "Columnas del álbum",
   "浏览器离线。已载入的页面可以查看，读取实例文件和保存更改需要重新连接。": "El navegador está sin conexión. Puedes ver las páginas cargadas. Vuelve a conectarte para abrir archivos de la instancia o guardar cambios.",
+  "筛选结果加载超时，当前显示原始匹配结果": "Se agotó el tiempo de espera del filtro. Se muestran las coincidencias originales.",
   "反搜页面加载失败，请重试": "La búsqueda inversa no se pudo cargar. Reintentar.",
   "图片反搜上传": "Subir para búsqueda inversa",
   "画质": "Calidad",

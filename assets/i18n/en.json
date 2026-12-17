@@ -2170,6 +2170,7 @@
   "章节不可用": "Chapter unavailable",
   "相册列数": "Album columns",
   "浏览器离线。已载入的页面可以查看，读取实例文件和保存更改需要重新连接。": "Your browser is offline. You can view loaded pages. Reconnect to open files on the instance or save changes.",
+  "筛选结果加载超时，当前显示原始匹配结果": "Filtered results timed out. Showing the original matches.",
   "反搜页面加载失败，请重试": "Reverse image search failed. Retry.",
   "图片反搜上传": "Reverse image upload",
   "画质": "Quality",
