@@ -1,4 +1,6 @@
 {
+  "备用 DNS": "DNS alternativo",
+  "原生请求解析失败时，通过 HTTPS 将站点或媒体域名发送给 Google。": "Si una solicitud nativa no puede resolver un dominio de un sitio o de contenido multimedia, envía el dominio a Google por HTTPS.",
   "替换并重置": "Reemplazar y restablecer",
   "无法核实文件来源。替换后将清除该站点的设置、登录信息、Cookie 和私有数据，需重新登录。书库、阅读进度和下载会保留。": "No se puede verificar el origen del archivo. El reemplazo borrará los ajustes, los datos de acceso, las cookies y los datos privados del sitio. Tendrás que volver a iniciar sesión. Se conservarán la biblioteca, el progreso de lectura y las descargas.",
   "失去焦点时隐藏内容": "Ocultar el contenido cuando la ventana pierda el foco",

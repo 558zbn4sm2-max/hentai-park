@@ -1,4 +1,6 @@
 {
+  "备用 DNS": "Fallback DNS",
+  "原生请求解析失败时，通过 HTTPS 将站点或媒体域名发送给 Google。": "If a native request fails to resolve a site or media domain, send the domain to Google over HTTPS.",
   "替换并重置": "Replace and reset",
   "无法核实文件来源。替换后将清除该站点的设置、登录信息、Cookie 和私有数据，需重新登录。书库、阅读进度和下载会保留。": "The file’s origin cannot be verified. Replacing this site clears its settings, sign-in details, cookies and private data. You’ll need to sign in again. Your library, reading progress and downloads are kept.",
   "失去焦点时隐藏内容": "Hide content when the window loses focus",
