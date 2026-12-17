@@ -440,9 +440,11 @@ impl Transport {
         let idempotent = (matches!(request.method, Method::GET | Method::HEAD)
             && request.body.is_none())
             || (read_only_text && request.method == Method::POST && request.body.is_some());
-        let resume_query =
-            request.method == Method::POST && read.is_some_and(|scope| scope.is_replay());
-        let max_attempts = if idempotent && !resume_query { 3 } else { 1 };
+        let max_attempts = if idempotent && !read.is_some_and(|scope| scope.is_replay()) {
+            3
+        } else {
+            1
+        };
         let overall_deadline = tokio::time::Instant::now() + timeout;
         let mut last_err = Error::Network;
 

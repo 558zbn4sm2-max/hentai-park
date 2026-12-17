@@ -91,7 +91,7 @@ impl SourceCatalog {
         address: &url::Url,
         login: bool,
         call: Invocation,
-    ) -> Result<park_net::SiteWindow, Error> {
+    ) -> Result<(park_net::SiteWindow, Value, String), Error> {
         let _lock = self.lock(false, &call)?;
         let list = registry(&self.root).map_err(|_| Error::Storage)?;
         let entry = list["sources"]
@@ -127,7 +127,9 @@ impl SourceCatalog {
         if !window.allowed(address) {
             return Err(Error::Config);
         }
-        Ok(window)
+        // Keep the login declaration and script identity from the same locked registry read.
+        let digest = entry["sha256"].as_str().ok_or(Error::Config)?;
+        Ok((window, manifest["account"].clone(), digest.to_owned()))
     }
 
     pub fn manual_read_window(

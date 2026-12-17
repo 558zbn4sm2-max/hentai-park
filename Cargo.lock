@@ -2170,6 +2170,7 @@ dependencies = [
  "md-5",
  "park-net",
  "park-storage",
+ "regex",
  "rquickjs",
  "serde",
  "serde_json",
