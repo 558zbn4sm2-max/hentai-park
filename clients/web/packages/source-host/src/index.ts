@@ -1642,6 +1642,19 @@ export class SourceHost {
     return action;
   }
 
+  assertInstallOrigin(source: string, origin?: SourceRegistryRecord['origin']) {
+    const previous = this.registry.get(source);
+    if (!previous) return;
+    // Bundled and legacy official packages have no origin metadata.
+    const old = previous.origin;
+    if ((!old || old.official === true) && (!origin || origin.official === true)) return;
+    if (old && origin && !old.official && !origin.official) {
+      if (old.repository && old.repository === origin.repository) return;
+      if (!old.repository && !origin.repository && old.url && old.url === origin.url) return;
+    }
+    throw new HostError('BLOCKED', 'source ownership change requires uninstall');
+  }
+
   async install(
     source: string,
     packagePath: string,
@@ -1665,6 +1678,7 @@ export class SourceHost {
   ) {
     const m = this.loadManifest(manifestInput);
     if (m.key !== source) throw new HostError('INVALID_MANIFEST', 'source key mismatch');
+    this.assertInstallOrigin(source, origin);
     if (!expectedSha256 || !/^[a-f0-9]{64}$/.test(expectedSha256)) {
       throw new HostError('INVALID_MANIFEST', 'trusted checksum required');
     }
@@ -1698,12 +1712,12 @@ export class SourceHost {
         sha256: digest,
         enabled: previous ? previous.enabled : true,
         updatedAt: new Date().toISOString(),
+        ...(origin ? { origin: structuredClone(origin) } : {}),
       },
     });
     await this.journal.flush();
     try {
       await this.dispose(source);
-      if (origin) record.next!.origin = structuredClone(origin);
       this.registry.upsert(record.next!);
       await this.registry.flush();
       this.index.add({
