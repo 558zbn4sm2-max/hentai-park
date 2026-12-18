@@ -101,6 +101,7 @@ internal object AndroidSources {
         val replacement = SourceService.newWithBrowser(
             context.filesDir.path, context.cacheDir.path, script, proxy, certs, nextBrowser
         )
+        replacement.setAppVersion(context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty())
         try {
             replacement.setSiteDnsFallback(siteDnsFallback(context))
             val index = context.assets.open("sources/index.json").bufferedReader().use { it.readText() }

@@ -152,7 +152,7 @@ Android、Apple 通过共享核心按调用创建和关闭 QuickJS 实例，所�
 
 ## 发布
 
-- 插件必须显式声明 `minAppVersion`，与官方清单一致；仅在使用了更高版本体能力时提高要求。协议为 `apiVersion: 2`，旧协议客户端会拒绝新版官方索引并保留已安装插件。自动提示将可直接更新与需先升级本体的插件分开计数；“不再提醒”按本体版本或插件标识与版本持久化，手动检查仍显示全部更新。
+- 插件必须显式声明 `minAppVersion`，可选声明排他的 `maxAppVersion`，并与官方清单一致。应用只加载满足 `minAppVersion <= appVersion < maxAppVersion` 的插件。协议为 `apiVersion: 2`，旧协议客户端会拒绝新版官方索引并保留已安装插件。超出版本范围的已安装插件保留设置、Cookie 和数据并暂停运行。自动提示只把兼容更新列为可安装项。
 - 插件版本与应用版本分开管理。修改插件脚本时同时提高插件版本并更新 `assets/sources/index.json`；不擅自提高应用版本。
 - 软件更新只以官方 GitHub `/releases/latest` 返回的稳定发布为最新版本，不从历史发布中按版本号取最大值。仅 latest 允许版本号低于已安装版本时提供更新，并在安装确认框中明确提示版本号回退；相同版本忽略构建号后不重复提示。发布页标签必须与返回的版本标签一致。Android 覆盖安装仍要求安装包的 versionCode 高于已安装包，版本号回退不能绕过系统限制。
 - 原生客户端发布版本取自 `pubspec.yaml`，Web 镜像版本取自 `clients/web/package.json`。正式发布通过 GitHub Actions 的标签或明确启用的手动发布，Android 分发使用正式证书；日常编译不要求商业签名。

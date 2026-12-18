@@ -272,6 +272,9 @@ async fn initialize() -> Result<App, ()> {
             Box::new(recovery),
         )
         .map_err(|_| ())?;
+        service
+            .set_app_version(env!("CARGO_PKG_VERSION").to_owned())
+            .map_err(|_| ())?;
         let geometry = fs::read(glib::user_config_dir().join("hentai-park/window.json"))
             .ok()
             .and_then(|v| serde_json::from_slice(&v).ok())

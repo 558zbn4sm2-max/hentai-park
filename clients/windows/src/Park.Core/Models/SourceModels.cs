@@ -128,6 +128,7 @@ public sealed record SourceManifest(
     string Name,
     string Version,
     string MinAppVersion,
+    string? MaxAppVersion,
     string Type,
     string Category,
     string Color,
@@ -166,6 +167,7 @@ public sealed record SourceManifest(
         var name = obj["name"]?.GetValue<string>() ?? key;
         var version = obj["version"]?.GetValue<string>() ?? "0.0.1";
         var minAppVersion = obj["minAppVersion"]?.GetValue<string>() ?? "0.9.0";
+        var maxAppVersion = obj["maxAppVersion"]?.GetValue<string>();
         var type = obj["type"]?.GetValue<string>() ?? "comic";
         var category = obj["category"]?.GetValue<string>() ?? "other";
         var color = obj["color"]?.GetValue<string>() ?? "#C96442";
@@ -269,7 +271,7 @@ public sealed record SourceManifest(
         }
 
         return new SourceManifest(
-            key, name, version, minAppVersion, type, category, color, desc, homepage,
+            key, name, version, minAppVersion, maxAppVersion, type, category, color, desc, homepage,
             domains, linkPatterns, idPattern, defaultFeed, anonFeed, browseLayout,
             netMode, vpnHint, imgHeaders, decrypt, feeds, searchFilters, settings, caps, i18n,
             (JsonObject)obj.DeepClone());
