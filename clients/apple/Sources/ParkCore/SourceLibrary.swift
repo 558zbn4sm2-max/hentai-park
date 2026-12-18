@@ -39,7 +39,7 @@ public final class SourceLibrary: BundledScripts, @unchecked Sendable {
     let service = try SourceService(support:directory.path,cacheDirectory:cache.path,
       polyfills:String(contentsOf:resources.appendingPathComponent("park_polyfills.js"),encoding:.utf8),
       proxy:"",systemRoots:[])
-    try service.setAppVersion(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0")
+    try service.setAppVersion(version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0")
     return service
   }
   func refreshAfterRestoreInstall(directory: URL) {
@@ -72,7 +72,7 @@ public final class SourceLibrary: BundledScripts, @unchecked Sendable {
         support: directory.path, cacheDirectory: cache.path, polyfills: script, proxy: proxy,
         systemRoots: [])
     }
-    try service.setAppVersion(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0")
+    try service.setAppVersion(version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0")
     try service.loadBundledPlugins(index: index, assets: self, request: request)
     active = (directory, proxy, service)
     return service
