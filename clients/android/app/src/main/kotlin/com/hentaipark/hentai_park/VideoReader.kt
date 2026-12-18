@@ -697,6 +697,7 @@ private class AndroidSourceBrowser(private val context: Context) : SourceBrowser
             }
             override fun onPageFinished(view: WebView, url: String) {
                 if (url != view.url || entries[entry.key] !== entry) return
+                refreshChallengeInput(view)
                 entry.documentStatuses[documentKey(url)]?.let { entry.documentStatus = it }
                 if (entry.refreshing && !entry.loading) {
                     if (view.url != url) return
