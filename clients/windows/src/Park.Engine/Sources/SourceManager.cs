@@ -295,11 +295,11 @@ public sealed partial class SourceManager
         {
             if (row is not JsonObject obj || obj["value"] is not JsonValue raw ||
                 !(raw.TryGetValue<string>(out _) || (raw.TryGetValue<double>(out var n) && double.IsFinite(n))) ||
-                !seen.Add(raw.ToString()) || obj["label"] is not JsonValue text ||
+                !seen.Add(raw.ToJsonString()) || obj["label"] is not JsonValue text ||
                 !text.TryGetValue<string>(out var label) || string.IsNullOrWhiteSpace(label) ||
                 label.Length > 256 || label.Any(char.IsControl))
                 throw new SourceError("PARSE", "站点返回了无效结果");
-            choices.Add(new FeedChoice(raw.ToString(), label));
+            choices.Add(new FeedChoice(raw, label));
         }
         return choices;
     }

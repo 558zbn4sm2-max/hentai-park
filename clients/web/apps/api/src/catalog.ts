@@ -411,7 +411,7 @@ export class SourceCatalog {
   }
   async browse(input:{source:string;feed?:string;link?:string;filters?:Record<string,unknown>;cursor?:string;limit:number},signal?:AbortSignal) {
     const manifest=this.manifest(input.source);if(!manifest.capabilities?.feed)throw fail('UNSUPPORTED',422);const key=input.feed??manifest.defaultFeed??manifest.feeds?.[0]?.key;
-    const feed=manifest.feeds?.find(value=>value.key===key);if(!key||(manifest.feeds?.length&&!feed))throw fail('BAD_REQUEST',400);const {filters,common}=normalizeFilters(input.filters,feed?.commonFilters);
+    const feed=manifest.feeds?.find(value=>value.key===key);if(!key||(manifest.feeds?.length&&!feed))throw fail('BAD_REQUEST',400);const {filters,common}=normalizeFilters(input.filters,feed?.commonFilters,feed?.options);
     if(input.link){let url:URL;try{url=new URL(input.link);}catch{throw fail('BAD_REQUEST',400);}if(url.protocol!=='https:'||url.username||url.password||url.port||!manifest.domains.some(d=>url.hostname===d||url.hostname.endsWith('.'+d)))throw fail('BAD_REQUEST',400);}
     const fingerprint=createHash('sha256').update(JSON.stringify(['feed',input.link,input.source,manifest.version,this.registered(input.source).packagePath,key,filters,common,input.limit])).digest('hex');
     const budget = 20_000, deadlineAt = Date.now() + budget;
@@ -494,7 +494,7 @@ export class SourceCatalog {
     const maxRounds = prior?.retry ? 1 : 20;
     let rounds=0;while(state.pending.length<input.limit&&state.sources.some(value=>!value.done)&&rounds++<maxRounds){
       const batch:Array<SearchState['sources'][number]>=[];for(let scanned=0;scanned<state.sources.length&&batch.length<4;scanned++){const index=state.turn++%state.sources.length;const value=state.sources[index]!;if(!value.done)batch.push(value);}
-      const results=await Promise.all(batch.map(async entry=>{try{const manifest=this.manifest(entry.source);const {filters,common}=normalizeFilters(input.filters,manifest.searchCommonFilters);
+      const results=await Promise.all(batch.map(async entry=>{try{const manifest=this.manifest(entry.source);const {filters,common}=normalizeFilters(input.filters,manifest.searchCommonFilters,manifest.searchFilters);
         const method = (input.scope === 'metadata' && !manifest.metadataOnly) || !manifest.capabilities?.search ? 'metadataSearch' : 'search';
         const context=method==='metadataSearch' && input.category ? {category:input.category} : {};
         const rawResult=await this.invoke(entry.source,method,{keyword:entry.keyword,scope:input.scope,...context,page:entry.page,cursor:entry.cursor,filters,...(common===undefined?{}:{common})},active,searchDeadlineAt);const raw=Array.isArray(rawResult)?{items:rawResult,hasNext:false}:object(rawResult);const items=Array.isArray(raw.items)?raw.items:Array.isArray(raw.sections)?raw.sections.flatMap(section=>object(section).items??[]):undefined;if(!items||items.length>10000)throw fail('PARSE');entry.done=raw.hasNext!==true;entry.page++;entry.cursor=typeof raw.cursor==='string'?raw.cursor:undefined;return {entry,items,locator:{method,params:{keyword:entry.keyword,scope:input.scope,filters,...(common===undefined?{}:{common})}}};}catch(error){if(signal?.aborted)throw error;entry.done=true;return {entry,error};}}));
@@ -817,7 +817,7 @@ export class SourceCatalog {
   }
   async random(source:string,filters:Row,_sessionId:string,signal?:AbortSignal){
     const manifest=this.manifest(source);
-    const normalized=normalizeFilters(filters,manifest.searchCommonFilters);
+    const normalized=normalizeFilters(filters,manifest.searchCommonFilters,manifest.searchFilters);
     const raw=await this.invoke(source,'random',{filters:normalized.filters,...(normalized.common?{common:normalized.common}:{})},signal);
     const reference=typeof raw==='number' && Number.isSafeInteger(raw) ? String(raw) : typeof raw==='string' ? raw : object(raw).id;
     const id=contentText(reference,4096);
